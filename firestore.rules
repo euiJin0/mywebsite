@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isGuestbookAdmin() {
+      return request.auth != null &&
+        request.auth.token.email == "dmlwls0617@gmail.com";
+    }
+
+    match /guestbookMessages/{messageId} {
+      allow read: if true;
+      allow create: if
+        request.resource.data.keys().hasOnly(['name', 'message', 'createdAt']) &&
+        request.resource.data.name is string &&
+        request.resource.data.name.size() > 0 &&
+        request.resource.data.name.size() <= 24 &&
+        request.resource.data.message is string &&
+        request.resource.data.message.size() > 0 &&
+        request.resource.data.message.size() <= 220 &&
+        request.resource.data.createdAt == request.time;
+      allow update: if false;
+      allow delete: if isGuestbookAdmin();
+    }
+
+    match /teamFitResponses/{responseId} {
+      allow create: if
+        request.resource.data.keys().hasOnly([
+          'answers',
+          'customAnswers',
+          'score',
+          'resultTitle',
+          'createdAt'
+        ]) &&
+        request.resource.data.answers is map &&
+        request.resource.data.customAnswers is map &&
+        request.resource.data.score is int &&
+        request.resource.data.score >= 0 &&
+        request.resource.data.score <= 100 &&
+        request.resource.data.resultTitle is string &&
+        request.resource.data.resultTitle.size() > 0 &&
+        request.resource.data.resultTitle.size() <= 40 &&
+        request.resource.data.createdAt == request.time;
+      allow read, delete: if isGuestbookAdmin();
+      allow update: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
